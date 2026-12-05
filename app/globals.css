@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), "Iowan Old Style", Palatino, Georgia, serif;
+  --color-ink: #1c1714;
+  --color-ink-soft: #5c534c;
+  --color-paper: #f3eee6;
+  --color-paper-deep: #e6dfd3;
+  --color-cream: #fbf8f3;
+  --color-copper: #c4622d;
+  --color-copper-dark: #8d3f14;
+  --color-sage: #1e3b32;
+  --color-sage-soft: #e4efe8;
+  --color-line: #ddd4c6;
+  --color-sold: #8f3a32;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    background-image:
+      radial-gradient(1100px 480px at 8% -10%, rgba(196, 98, 45, 0.09), transparent 55%),
+      radial-gradient(900px 420px at 100% 0%, rgba(30, 59, 50, 0.07), transparent 46%);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  ::selection {
+    background: #f0d2c2;
+    color: var(--color-ink);
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--color-copper);
+    outline-offset: 2px;
+  }
+
+  section[id] {
+    scroll-margin-top: 5.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  body {
+    background: white;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}
