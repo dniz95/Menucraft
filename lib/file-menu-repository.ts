@@ -5,72 +5,21 @@ import path from "node:path";
 
 import { enqueueMenuWrite, publishMenu } from "./live-bus";
 import type { EditResult } from "./menu-edits";
-import type { MenuRepository } from "./menu-repository";
+import { parseStoredMenu } from "./menu-record";
+import type { CreateRestaurantResult, MenuRepository } from "./menu-repository";
 import { createSeedMenu } from "./seed";
-import type { Menu, MenuCategory, MenuItem, Restaurant } from "./types";
+import type { Menu } from "./types";
 
 /**
  * JSON file store. Writable local disk is enough for the demo and for
  * `next start`. On Vercel the deployment filesystem is read-only except
- * for /tmp, and /tmp is not shared across instances — production should
- * swap in Supabase via MenuRepository.
+ * for /tmp, and /tmp is not shared across instances. getMenuRepository()
+ * uses Supabase instead when the Supabase env vars are set.
  */
 function storePath(): string {
   if (process.env.MENU_STORE_PATH?.trim()) return process.env.MENU_STORE_PATH.trim();
   if (process.env.VERCEL) return path.join("/tmp", "menuforge-menu.json");
   return path.join(process.cwd(), "data", "menu.runtime.json");
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isRestaurant(value: unknown): value is Restaurant {
-  if (!isRecord(value)) return false;
-  return (
-    typeof value.name === "string" &&
-    typeof value.tagline === "string" &&
-    typeof value.neighborhood === "string" &&
-    typeof value.hours === "string"
-  );
-}
-
-function isCategory(value: unknown): value is MenuCategory {
-  if (!isRecord(value)) return false;
-  return (
-    typeof value.id === "string" &&
-    typeof value.name === "string" &&
-    typeof value.description === "string" &&
-    typeof value.hidden === "boolean" &&
-    typeof value.sortOrder === "number"
-  );
-}
-
-function isItem(value: unknown): value is MenuItem {
-  if (!isRecord(value)) return false;
-  return (
-    typeof value.id === "string" &&
-    typeof value.categoryId === "string" &&
-    typeof value.name === "string" &&
-    typeof value.description === "string" &&
-    typeof value.priceCents === "number" &&
-    typeof value.available === "boolean" &&
-    typeof value.hidden === "boolean" &&
-    typeof value.sortOrder === "number"
-  );
-}
-
-function isMenu(value: unknown): value is Menu {
-  if (!isRecord(value)) return false;
-  return (
-    isRestaurant(value.restaurant) &&
-    Array.isArray(value.categories) &&
-    value.categories.every(isCategory) &&
-    Array.isArray(value.items) &&
-    value.items.every(isItem) &&
-    typeof value.revision === "number" &&
-    typeof value.updatedAt === "string"
-  );
 }
 
 function parseMenu(raw: string): Menu {
@@ -80,8 +29,7 @@ function parseMenu(raw: string): Menu {
   } catch {
     throw new Error("The menu file is not valid JSON.");
   }
-  if (!isMenu(value)) throw new Error("The menu file is missing required fields.");
-  return value;
+  return parseStoredMenu(value);
 }
 
 async function writeAtomic(menu: Menu): Promise<void> {
@@ -104,10 +52,46 @@ async function readMenu(): Promise<Menu> {
   }
 }
 
+const fileCreateRefusal: CreateRestaurantResult = {
+  ok: false,
+  message: "Another restaurant needs Supabase. This demo is still using the local JSON file.",
+};
+
 export function createFileMenuRepository(): MenuRepository {
   return {
+    kind: "file",
+
+    listRestaurants() {
+      return enqueueMenuWrite(async () => {
+        const menu = await readMenu();
+        return [
+          {
+            id: menu.restaurant.id,
+            name: menu.restaurant.name,
+            slug: menu.restaurant.slug,
+          },
+        ];
+      });
+    },
+
+    async listPublicRestaurants() {
+      return [];
+    },
+
+    async createRestaurant() {
+      return fileCreateRefusal;
+    },
+
     getMenu() {
       return enqueueMenuWrite(readMenu);
+    },
+
+    getPublicMenu(slug) {
+      return enqueueMenuWrite(async () => {
+        const menu = await readMenu();
+        if (slug && slug !== menu.restaurant.slug) return null;
+        return menu;
+      });
     },
 
     update(mutate) {

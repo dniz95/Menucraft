@@ -1,4 +1,5 @@
-import type { Menu, MenuCategory, MenuItem } from "./types";
+import { DEMO_RESTAURANT_ID, DEMO_RESTAURANT_SLUG } from "./demo-restaurant";
+import type { Menu, MenuCategory, MenuItem, Restaurant } from "./types";
 
 const categories: MenuCategory[] = [
   {
@@ -195,6 +196,8 @@ const items: MenuItem[] = [
 export function createSeedMenu(): Menu {
   return {
     restaurant: {
+      id: DEMO_RESTAURANT_ID,
+      slug: DEMO_RESTAURANT_SLUG,
       name: "Juniper & Rye",
       tagline: "Wood fire, a short list, and whatever the market looked like this morning.",
       neighborhood: "Division Street, Portland",
@@ -204,5 +207,47 @@ export function createSeedMenu(): Menu {
     items: items.map((item) => ({ ...item })),
     revision: 1,
     updatedAt: "2026-01-15T00:00:00.000Z",
+  };
+}
+
+/**
+ * Sample dishes for a brand-new Supabase restaurant.
+ * Ids are fresh so two restaurants never share a primary key.
+ */
+export function seedMenuContent(): { categories: MenuCategory[]; items: MenuItem[] } {
+  const seed = createSeedMenu();
+  const categoryIds = new Map(
+    seed.categories.map((category) => [category.id, crypto.randomUUID()]),
+  );
+
+  return {
+    categories: seed.categories.map((category) => {
+      const id = categoryIds.get(category.id);
+      if (!id) throw new Error("The sample menu is missing a category id.");
+      return { ...category, id };
+    }),
+    items: seed.items.map((item) => {
+      const categoryId = categoryIds.get(item.categoryId);
+      if (!categoryId) throw new Error("The sample menu is missing a category id.");
+      return { ...item, id: crypto.randomUUID(), categoryId };
+    }),
+  };
+}
+
+/**
+ * Sample dishes for a reset.
+ * The JSON demo goes back to Juniper & Rye, including its stable ids.
+ * Any other restaurant keeps its name and slug, and gets new dish ids.
+ */
+export function sampleMenuFor(restaurant: Restaurant): Menu {
+  if (restaurant.id === DEMO_RESTAURANT_ID) return createSeedMenu();
+
+  const content = seedMenuContent();
+  return {
+    restaurant,
+    categories: content.categories,
+    items: content.items,
+    revision: 1,
+    updatedAt: new Date().toISOString(),
   };
 }

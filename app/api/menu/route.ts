@@ -1,20 +1,21 @@
 import { NextResponse } from "next/server";
 
-import { getMenuRepository } from "@/lib/repository";
+import { menuErrorMessage, resolveRequestedMenu } from "@/lib/menu-request";
 import { toPublicMenu } from "@/lib/public-menu";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const editor = new URL(request.url).searchParams.get("scope") === "editor";
-
   try {
-    const menu = await getMenuRepository().getMenu();
-    return NextResponse.json(editor ? menu : toPublicMenu(menu), {
+    const resolved = await resolveRequestedMenu(request);
+    if (!resolved.ok) {
+      return NextResponse.json({ message: resolved.message }, { status: resolved.status });
+    }
+    return NextResponse.json(resolved.editor ? resolved.menu : toPublicMenu(resolved.menu), {
       headers: { "Cache-Control": "no-store" },
     });
-  } catch {
-    return NextResponse.json({ message: "Menu unavailable." }, { status: 500 });
+  } catch (error) {
+    return NextResponse.json({ message: menuErrorMessage(error) }, { status: 500 });
   }
 }

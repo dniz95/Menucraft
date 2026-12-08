@@ -1,4 +1,7 @@
 export type Restaurant = {
+  id: string;
+  /** Public URL piece, as in /menu/juniper-and-rye. */
+  slug: string;
   name: string;
   tagline: string;
   neighborhood: string;

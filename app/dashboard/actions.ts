@@ -1,5 +1,8 @@
 "use server";
 
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+
 import {
   addCategory,
   createItem,
@@ -13,7 +16,10 @@ import {
   type ItemInput,
 } from "@/lib/menu-edits";
 import { getMenuRepository } from "@/lib/repository";
-import { createSeedMenu } from "@/lib/seed";
+import { RESTAURANT_COOKIE, restaurantCookieOptions } from "@/lib/restaurant-cookie";
+import { sampleMenuFor } from "@/lib/seed";
+
+export type RestaurantActionState = { ok: false; message: string } | null;
 
 export async function saveNewCategory(name: string): Promise<EditResult> {
   return getMenuRepository().update((menu) => addCategory(menu, name));
@@ -51,5 +57,28 @@ export async function moveItems(categoryId: string, orderedIds: string[]): Promi
 }
 
 export async function resetSampleMenu(): Promise<EditResult> {
-  return getMenuRepository().update(() => ({ ok: true, menu: createSeedMenu() }));
+  return getMenuRepository().update((current) => ({
+    ok: true,
+    menu: sampleMenuFor(current.restaurant),
+  }));
+}
+
+export async function createRestaurantAction(
+  _previous: RestaurantActionState,
+  formData: FormData,
+): Promise<RestaurantActionState> {
+  const result = await getMenuRepository().createRestaurant(String(formData.get("name") ?? ""));
+  if (!result.ok) return result;
+  const jar = await cookies();
+  jar.set(RESTAURANT_COOKIE, result.restaurant.id, restaurantCookieOptions);
+  redirect("/dashboard");
+}
+
+export async function switchRestaurantAction(formData: FormData) {
+  const id = String(formData.get("restaurantId") ?? "");
+  const restaurants = await getMenuRepository().listRestaurants();
+  if (!restaurants.some((restaurant) => restaurant.id === id)) return;
+  const jar = await cookies();
+  jar.set(RESTAURANT_COOKIE, id, restaurantCookieOptions);
+  redirect("/dashboard");
 }
