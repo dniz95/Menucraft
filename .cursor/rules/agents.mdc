@@ -3,12 +3,13 @@ description: MenuForge ground rules. Follow AGENTS.md on every change.
 alwaysApply: true
 ---
 
-Follow `AGENTS.md` at the repository root before changing this repo. It is the source of truth for the stack, `getMenuRepository()`, secrets, pull requests, and the roadmap.
+Follow `AGENTS.md` before changing this repo. It is the source of truth. How-tos live in `.cursor/skills/`.
 
-Hard rules from that file:
-
-- All menu data access goes through `getMenuRepository()`. Supabase is used only when its env vars are set; otherwise use the JSON file.
-- One roadmap step per branch and pull request. Open a PR. Never push to `main`.
-- Never commit secrets or real keys. `.env.example` has placeholders only.
-- Never create accounts, use real keys, or spend money without Dennis's approval.
-- PR descriptions list acceptance criteria and evidence: tests, lint, build, and a screenshot or short clip.
+- Menu data goes through `getMenuRepository()` only.
+- Never edit an existing file in `supabase/migrations`. Add a new migration.
+- Open a pull request. Never push to `main`.
+- Never commit secrets. Use cloud environment settings or `.env.local`. `.env.example` stays placeholders.
+- Do not create accounts, use real keys, or spend money without Dennis's approval.
+- Parallel agents only on files that do not overlap. One agent writes a shared contract first. One or two files stay with one agent. One task per conversation.
+- Reproduce a bug before patching it. Follow `.cursor/skills/fix-bug/SKILL.md`.
+- If cloud and local disagree, check `scripts/cloud-agent-install.sh` and the cloud MCP settings first.
