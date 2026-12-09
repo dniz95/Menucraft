@@ -1,0 +1,4 @@
+{
+  "install": "[ ! -d '/agent/repos/menucraft' ] || cd '/agent/repos/menucraft' || exit $?\nset -euo pipefail\nif [ -f scripts/cloud-agent-install.sh ]; then\n  bash scripts/cloud-agent-install.sh\nelse\n  npm ci\nfi\n",
+  "start": ""
+}
