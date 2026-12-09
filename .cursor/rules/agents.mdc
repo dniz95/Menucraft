@@ -1,0 +1,14 @@
+---
+description: MenuForge ground rules. Follow AGENTS.md on every change.
+alwaysApply: true
+---
+
+Follow `AGENTS.md` at the repository root before changing this repo. It is the source of truth for the stack, `getMenuRepository()`, secrets, pull requests, and the roadmap.
+
+Hard rules from that file:
+
+- All menu data access goes through `getMenuRepository()`. Supabase is used only when its env vars are set; otherwise use the JSON file.
+- One roadmap step per branch and pull request. Open a PR. Never push to `main`.
+- Never commit secrets or real keys. `.env.example` has placeholders only.
+- Never create accounts, use real keys, or spend money without Dennis's approval.
+- PR descriptions list acceptance criteria and evidence: tests, lint, build, and a screenshot or short clip.
