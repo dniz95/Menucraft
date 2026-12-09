@@ -1,25 +1,37 @@
+import { NextResponse } from "next/server";
+
 import { subscribeToMenu } from "@/lib/live-bus";
+import { menuErrorMessage, resolveRequestedMenu } from "@/lib/menu-request";
 import { toPublicMenu } from "@/lib/public-menu";
-import { getMenuRepository } from "@/lib/repository";
 import type { Menu, PublicMenu } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const editor = new URL(request.url).searchParams.get("scope") === "editor";
-  const repository = getMenuRepository();
-  const encoder = new TextEncoder();
+  try {
+    const resolved = await resolveRequestedMenu(request);
+    if (!resolved.ok) {
+      return NextResponse.json({ message: resolved.message }, { status: resolved.status });
+    }
+    return menuEventStream(resolved.menu, resolved.editor);
+  } catch (error) {
+    return NextResponse.json({ message: menuErrorMessage(error) }, { status: 500 });
+  }
+}
 
+function menuEventStream(initial: Menu, editor: boolean) {
+  const restaurantId = initial.restaurant.id;
+  const encoder = new TextEncoder();
   let closed = false;
   let unsubscribe = () => {};
   let keepalive: ReturnType<typeof setInterval> | undefined;
   let lastRevision = -1;
 
   const stream = new ReadableStream({
-    async start(controller) {
+    start(controller) {
       const send = (menu: Menu) => {
-        if (closed || menu.revision <= lastRevision) return;
+        if (closed || menu.restaurant.id !== restaurantId || menu.revision <= lastRevision) return;
         lastRevision = menu.revision;
         const payload: Menu | PublicMenu = editor ? menu : toPublicMenu(menu);
         try {
@@ -30,19 +42,7 @@ export async function GET(request: Request) {
       };
 
       unsubscribe = subscribeToMenu(send);
-
-      try {
-        send(await repository.getMenu());
-      } catch {
-        closed = true;
-        unsubscribe();
-        try {
-          controller.close();
-        } catch {
-          // The stream is already closed.
-        }
-        return;
-      }
+      send(initial);
 
       keepalive = setInterval(() => {
         if (closed) return;

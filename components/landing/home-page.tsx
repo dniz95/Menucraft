@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { LiveMenuCard } from "@/components/menu/live-menu-card";
 import { cx } from "@/lib/cx";
+import type { StoreMode } from "@/lib/store-mode";
 import type { PublicMenu } from "@/lib/types";
 
 const pains = [
@@ -36,10 +37,14 @@ const built = [
     title: "Grok suggestions",
     body: "Ask for a clearer description or a price. Nothing changes until you apply the suggestion and save.",
   },
+  {
+    title: "Owner accounts",
+    body: "When Supabase is connected, an owner signs in and can keep more than one restaurant. Without it, the dashboard stays open on the sample file.",
+  },
 ];
 
 const planned = [
-  { title: "Accounts", body: "Staff login. This demo is open on purpose so anyone can review it." },
+  { title: "Staff logins", body: "Roles besides the owner. Owner sign-in is already in the app when Supabase is connected." },
   { title: "Stripe ordering", body: "Guests pay the restaurant directly from a branded page." },
   { title: "QR menus", body: "A code on the table that opens the live menu. The public URL stands in for it today." },
   {
@@ -54,7 +59,7 @@ const roadmap = [
   {
     when: "This repository",
     title: "Real-time menu",
-    body: "Dashboard, public menu, live updates, and Grok suggestions. The menu sits in a local JSON file behind a small repository interface, so Supabase can replace it without a rewrite of the screens.",
+    body: "Dashboard, public menu, live updates, and Grok suggestions. Menus stay in a JSON file until Supabase is connected. Then each owner signs in and keeps their own restaurants.",
   },
   {
     when: "Next",
@@ -86,7 +91,7 @@ function Status({ children, tone }: { children: string; tone: "built" | "planned
   );
 }
 
-export function HomePage({ menu }: { menu: PublicMenu }) {
+export function HomePage({ menu, mode }: { menu: PublicMenu | null; mode: StoreMode }) {
   return (
     <>
       <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-8 pt-14 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:pt-20">
@@ -117,15 +122,26 @@ export function HomePage({ menu }: { menu: PublicMenu }) {
             </Link>
           </div>
           <p className="mt-4 max-w-xl text-sm leading-6 text-ink-soft">
-            First public version. The live menu runs with no account. Ordering, payments, and POS
-            sync are not built yet.
+            {mode === "supabase"
+              ? "Owners sign in to edit. Guests can still open a menu without an account. Ordering, payments, and POS sync are not built yet."
+              : "First public version. The live menu runs with no account until Supabase is connected. Ordering, payments, and POS sync are not built yet."}
           </p>
         </div>
         <div>
-          <LiveMenuCard initial={menu} />
+          {menu ? (
+            <LiveMenuCard initial={menu} />
+          ) : (
+            <div className="rounded-[2rem] bg-sage p-8 text-cream">
+              <p className="font-display text-3xl tracking-tight">No public menu yet.</p>
+              <p className="mt-3 text-sm leading-6 text-cream/80">
+                Sign in, create a restaurant, and the guest page will show up here.
+              </p>
+            </div>
+          )}
           <p className="mt-3 text-sm text-ink-soft">
-            This card is the live guest menu, not a picture. Change a price in the dashboard and
-            it moves here.
+            {menu
+              ? "This card is the live guest menu, not a picture. Change a price in the dashboard and it moves here."
+              : "The live card appears after the first restaurant is created."}
           </p>
         </div>
       </section>
@@ -231,10 +247,10 @@ export function HomePage({ menu }: { menu: PublicMenu }) {
           <div className="rounded-3xl border border-line bg-cream p-6 sm:p-8">
             <p className="font-display text-2xl tracking-tight">What the demo stores</p>
             <p className="mt-3 text-sm leading-6 text-ink-soft">
-              Juniper & Rye is fictional. The menu is a JSON file on the machine running the app,
-              written through one repository interface. There is no Supabase project and no Stripe
-              account to configure. Reset the sample from the dashboard whenever you want the
-              original list back.
+              Juniper & Rye is fictional. Without Supabase, the menu is a JSON file on the machine
+              running the app. With Supabase, each owner signs in and the menu is stored per
+              restaurant. There is no Stripe account to configure. Reset the sample from the
+              dashboard whenever you want the original list back.
             </p>
             <dl className="mt-6 grid gap-4 sm:grid-cols-3">
               <div>
@@ -333,8 +349,9 @@ export function HomePage({ menu }: { menu: PublicMenu }) {
               Start with the sample bistro.
             </h2>
             <p className="mt-2 max-w-xl text-sm leading-6 text-ink-soft">
-              No signup. Reset the menu whenever the demo gets messy. Suggestions stay off until
-              an XAI_API_KEY is present.
+              {mode === "supabase"
+                ? "Sign in to edit your restaurants. Suggestions stay off until an XAI_API_KEY is present."
+                : "No signup until Supabase is connected. Reset the menu whenever the demo gets messy. Suggestions stay off until an XAI_API_KEY is present."}
             </p>
           </div>
           <Link

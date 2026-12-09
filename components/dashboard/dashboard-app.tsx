@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition, type DragEvent, type FormEvent } from "react";
 
+import { signOutAction } from "@/app/auth/actions";
 import {
   moveCategories,
   moveItems,
@@ -15,10 +16,12 @@ import {
   saveNewItem,
 } from "@/app/dashboard/actions";
 import { AiSuggest } from "@/components/dashboard/ai-suggest";
+import { NewRestaurantForm, RestaurantSwitcher } from "@/components/dashboard/restaurant-switcher";
 import { Logo } from "@/components/logo";
 import { useLiveMenu } from "@/components/menu/use-live-menu";
 import { cx } from "@/lib/cx";
 import { categoriesInOrder, itemsInCategory, type EditResult, type ItemInput } from "@/lib/menu-edits";
+import type { OwnerAccount } from "@/lib/menu-repository";
 import { centsToDollarInput, dollarsToCents, formatPrice } from "@/lib/money";
 import type { Menu, MenuCategory, MenuItem } from "@/lib/types";
 
@@ -110,7 +113,7 @@ function Grip() {
   );
 }
 
-export function DashboardApp({ initial }: { initial: Menu }) {
+export function DashboardApp({ initial, account }: { initial: Menu; account: OwnerAccount }) {
   const { menu, connection, pulse, push } = useLiveMenu(
     initial,
     "/api/menu/events?scope=editor",
@@ -298,7 +301,8 @@ export function DashboardApp({ initial }: { initial: Menu }) {
             <Logo />
             <p className="mt-1 text-xs text-ink-soft" data-testid="dashboard-status">
               {connection === "live" ? "Live" : "Reconnecting"}
-              {pulse ? " · saved" : ""} · revision {menu.revision} · local file
+              {pulse ? " · saved" : ""} · revision {menu.revision} ·{" "}
+              {account.mode === "supabase" ? "Supabase" : "local file"}
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
@@ -338,8 +342,15 @@ export function DashboardApp({ initial }: { initial: Menu }) {
                 Reset sample menu
               </button>
             )}
+            {account.email ? (
+              <form action={signOutAction}>
+                <button type="submit" className="rounded-full px-3 py-2 text-sm text-ink-soft hover:text-ink">
+                  Sign out
+                </button>
+              </form>
+            ) : null}
             <Link
-              href="/menu"
+              href={`/menu/${menu.restaurant.slug}`}
               target="_blank"
               rel="noreferrer"
               className="rounded-full bg-ink px-4 py-2 text-sm font-medium text-cream"
@@ -348,6 +359,13 @@ export function DashboardApp({ initial }: { initial: Menu }) {
             </Link>
           </div>
         </div>
+        {account.mode === "supabase" ? (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-4 py-3 sm:px-6">
+            <RestaurantSwitcher restaurants={account.restaurants} currentId={menu.restaurant.id} />
+            <NewRestaurantForm compact />
+            {account.email ? <p className="text-xs text-ink-soft">{account.email}</p> : null}
+          </div>
+        ) : null}
         {error ? (
           <p role="alert" data-testid="dashboard-error" className="bg-sold/10 px-4 py-2 text-sm text-sold sm:px-6">
             {error}
@@ -398,8 +416,11 @@ export function DashboardApp({ initial }: { initial: Menu }) {
           </p>
           <h1 className="mt-1 font-display text-4xl tracking-tight">{menu.restaurant.name}</h1>
           <p className="mt-2 max-w-xl text-sm leading-6 text-ink-soft">
-            {menu.restaurant.neighborhood}. Changes here show up on the guest menu without a
-            refresh. This demo has no login, and the menu is stored in a JSON file on this server.
+            {menu.restaurant.neighborhood ? `${menu.restaurant.neighborhood}. ` : null}
+            Changes here show up on the guest menu without a refresh.{" "}
+            {account.mode === "supabase"
+              ? "This restaurant is stored in Supabase. Other restaurants on your account stay separate."
+              : "This demo has no login, and the menu is stored in a JSON file on this server."}
           </p>
 
           {selected ? (

@@ -7,7 +7,12 @@ import { useLiveMenu } from "@/components/menu/use-live-menu";
 import type { PublicMenu } from "@/lib/types";
 
 export function LiveMenuCard({ initial }: { initial: PublicMenu }) {
-  const { menu, connection, pulse } = useLiveMenu(initial, "/api/menu/events", "/api/menu");
+  const query = `restaurant=${encodeURIComponent(initial.restaurant.slug)}`;
+  const { menu, connection, pulse } = useLiveMenu(
+    initial,
+    `/api/menu/events?${query}`,
+    `/api/menu?${query}`,
+  );
   const featured =
     menu.categories.find((category) => category.id === "cat-hearth") ?? menu.categories[0];
 
@@ -23,9 +28,11 @@ export function LiveMenuCard({ initial }: { initial: PublicMenu }) {
         </span>
       </div>
       <div className="rounded-[1.5rem] bg-cream px-3 py-5 text-ink sm:px-5">
-        <p className="px-3 text-xs font-medium uppercase tracking-[0.16em] text-ink-soft">
-          {menu.restaurant.neighborhood}
-        </p>
+        {menu.restaurant.neighborhood ? (
+          <p className="px-3 text-xs font-medium uppercase tracking-[0.16em] text-ink-soft">
+            {menu.restaurant.neighborhood}
+          </p>
+        ) : null}
         <p className="mt-1 px-3 font-display text-3xl tracking-tight">{menu.restaurant.name}</p>
         {featured ? (
           <>
@@ -41,7 +48,7 @@ export function LiveMenuCard({ initial }: { initial: PublicMenu }) {
         )}
         <div className="mt-4 px-3">
           <Link
-            href="/menu"
+            href={`/menu/${menu.restaurant.slug}`}
             className="text-sm font-medium text-copper-dark underline decoration-copper/40 underline-offset-4"
           >
             Open the full menu

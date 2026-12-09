@@ -7,10 +7,24 @@ import { Logo } from "@/components/logo";
 import { DishRow } from "@/components/menu/dish-row";
 import { useLiveMenu } from "@/components/menu/use-live-menu";
 import { changedItemIds } from "@/lib/public-diff";
+import type { StoreMode } from "@/lib/store-mode";
 import type { PublicMenu } from "@/lib/types";
 
-export function PublicMenuView({ initial }: { initial: PublicMenu }) {
-  const { menu, connection, pulse } = useLiveMenu(initial, "/api/menu/events", "/api/menu");
+export function PublicMenuView({
+  initial,
+  mode,
+  others = [],
+}: {
+  initial: PublicMenu;
+  mode: StoreMode;
+  others?: { slug: string; name: string }[];
+}) {
+  const query = `restaurant=${encodeURIComponent(initial.restaurant.slug)}`;
+  const { menu, connection, pulse } = useLiveMenu(
+    initial,
+    `/api/menu/events?${query}`,
+    `/api/menu?${query}`,
+  );
   const [highlights, setHighlights] = useState<string[]>([]);
   const previous = useRef(menu);
 
@@ -44,14 +58,18 @@ export function PublicMenuView({ initial }: { initial: PublicMenu }) {
 
       <article className="mx-auto max-w-3xl px-5 pb-16">
         <header className="border-b border-cream/15 pb-8">
-          <p className="text-xs font-medium uppercase tracking-[0.2em] text-cream/65">
-            {menu.restaurant.neighborhood}
-          </p>
+          {menu.restaurant.neighborhood ? (
+            <p className="text-xs font-medium uppercase tracking-[0.2em] text-cream/65">
+              {menu.restaurant.neighborhood}
+            </p>
+          ) : null}
           <h1 className="mt-3 font-display text-5xl tracking-tight sm:text-7xl">
             {menu.restaurant.name}
           </h1>
-          <p className="mt-4 max-w-xl text-lg leading-8 text-cream/80">{menu.restaurant.tagline}</p>
-          <p className="mt-2 text-sm text-cream/65">{menu.restaurant.hours}</p>
+          {menu.restaurant.tagline ? (
+            <p className="mt-4 max-w-xl text-lg leading-8 text-cream/80">{menu.restaurant.tagline}</p>
+          ) : null}
+          {menu.restaurant.hours ? <p className="mt-2 text-sm text-cream/65">{menu.restaurant.hours}</p> : null}
         </header>
 
         <div className="mt-8 rounded-[2rem] bg-cream px-3 py-6 text-ink shadow-[0_30px_80px_-40px_rgba(0,0,0,0.6)] sm:px-8 sm:py-10">
@@ -91,16 +109,31 @@ export function PublicMenuView({ initial }: { initial: PublicMenu }) {
 
         <footer className="no-print mt-8 space-y-2 text-sm text-cream/65">
           <p>
-            {menu.restaurant.name} is a fictional restaurant seeded for this demo. Revision{" "}
-            {menu.revision}.
+            {mode === "file"
+              ? `${menu.restaurant.name} is a fictional restaurant seeded for this demo. `
+              : null}
+            Revision {menu.revision}.
           </p>
           <p>
             Menu by MenuForge.{" "}
             <Link href="/dashboard" className="underline decoration-cream/30 underline-offset-4">
               Owner dashboard
-            </Link>{" "}
-            — open on purpose, no login yet.
+            </Link>
+            {mode === "file" ? " — open on purpose, no login yet." : ". Owners sign in to edit."}
           </p>
+          {others.length > 0 ? (
+            <p>
+              Other menus:{" "}
+              {others.map((restaurant, index) => (
+                <span key={restaurant.slug}>
+                  {index > 0 ? ", " : null}
+                  <Link href={`/menu/${restaurant.slug}`} className="underline decoration-cream/30 underline-offset-4">
+                    {restaurant.name}
+                  </Link>
+                </span>
+              ))}
+            </p>
+          ) : null}
         </footer>
       </article>
     </div>

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { formatPrice } from "@/lib/money";
 import { getMenuRepository } from "@/lib/repository";
+import { getAuthUser } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,6 +25,17 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const repository = getMenuRepository();
+  if (repository.kind === "supabase") {
+    const user = await getAuthUser();
+    if (!user) {
+      return NextResponse.json(
+        { ok: false, code: "error", message: "Sign in required." },
+        { status: 401 },
+      );
+    }
+  }
+
   let body: Incoming;
   try {
     body = (await request.json()) as Incoming;
@@ -69,8 +81,8 @@ export async function POST(request: Request) {
 
   let restaurantName = "the restaurant";
   try {
-    const menu = await getMenuRepository().getMenu();
-    restaurantName = menu.restaurant.name;
+    const menu = await repository.getMenu();
+    restaurantName = menu?.restaurant.name ?? restaurantName;
   } catch {
     restaurantName = "the restaurant";
   }
